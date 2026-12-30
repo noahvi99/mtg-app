@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0d1c1f"><title>Trueque</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><meta name="theme-color" content="#0d1113">
+<style>html,body{margin:0;height:100%;background:#0d1c1f;overflow:hidden;overscroll-behavior:none}body{display:grid;place-items:center}canvas{display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{position:fixed;left:0;top:30%;width:1px;height:1px;opacity:0;border:0;font-size:16px;padding:0;resize:none}</style>
+<canvas tabindex="0" role="application" aria-label="Trueque"></canvas><textarea id="k" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Escribe aquí"></textarea><input id="f" type="file" tabindex="-1" aria-hidden="true"><p role="status" style="position:fixed;clip-path:inset(50%);height:1px;overflow:hidden"></p>
+<script>
+/* The bridge. A browser gives WebAssembly no screen, keyboard, disk or network of its own, so these
+   lines lend it those and nothing else: every pixel, letter, gesture and rule is Blood. */
+(async()=>{
+const DEMO=true,CARDS='cartas.gz',SRC='mesa.wasm',$=s=>document.querySelector(s),cv=$('canvas'),kb=$('#k'),g=cv.getContext('2d',{alpha:false}),enc=new TextEncoder,dec=new TextDecoder,un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const code=await WebAssembly.compile(SRC.length>99?un(SRC):await(await fetch(SRC)).arrayBuffer());let b,falls=[];
+/* If the program ever stops, it starts again from what was saved instead of staying frozen. */
+const born=async()=>{const x=(await WebAssembly.instantiate(code,{})).exports;x.__wasm_call_ctors?.();b={...x};for(const k in x)if(k.startsWith('mtg_'))b[k]=(...a)=>{if(dead)return 0;try{return x[k](...a)}catch(e){console.error('Blood '+k+': '+e.message);dead=true;setTimeout(rise,60);return 0}}};let dead=false;
+const rise=async()=>{falls=falls.filter(t=>Date.now()-t<2e4).concat(Date.now());if(falls.length>3){const r=document.createElement('button');r.textContent='Trueque no puede abrir lo guardado. Toca para empezar de cero.';r.style.cssText='position:fixed;inset:0;border:0;background:#0d1b1e;color:#f4e0a8;font:600 20px sans-serif;padding:40px';r.onclick=()=>{disk.set('trueque4',null);location.reload()};document.body.append(r);return}px=0;await born();await begin();dead=false;tome()};
+await born();
+const mem=()=>b.memory.buffer;window.mb=()=>mem().byteLength/1e6|0;const give=u=>{const n=u.length||1,p=b.blood_alloc(n,16)>>>0;new Uint8Array(mem(),p,u.length).set(u);return[p,u.length,()=>b.blood_free(p,n)]};
+const disk={get(k){try{return localStorage.getItem(k)||''}catch{return''}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+/* Long things (a collection of thousands, prices) go to the browser's database. */
+const base=()=>new Promise((ok,no)=>{const q=indexedDB.open('trueque',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),deep={async get(k){try{const d=await base();return await new Promise(ok=>{const q=d.transaction('t').objectStore('t').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch{return null}},async set(k,v){try{const d=await base();d.transaction('t','readwrite').objectStore('t').put(v,k);return true}catch{return false}}};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,w,h,n,px,id,scale=devicePixelRatio>1.4?2:1.5;
+/* The design is 390 points wide: a phone scales it, a wide window centres it. */
+function size(){W=innerWidth;H=innerHeight;if(W>520){W=Math.min(460,Math.max(300,H*.62));}cv.style.width=W+'px';cv.style.height=H+'px';w=Math.round(W*scale);h=Math.round(H*scale);cv.width=w;cv.height=h;if(px)b.blood_free(px,n);n=w*h*4;px=b.blood_alloc(n,16)>>>0;new Uint8Array(mem(),px,n).fill(0)}
+let room=1<<20,buf;const begin=async()=>{let kept=disk.get('trueque4');if(kept==='deep')kept=await deep.get('save')||'';dead=false;size();const[p,l,free]=give(enc.encode(kept));id=b.mtg_open(w,h,w/390,DEMO,p,l);free();room=1<<20;buf=b.blood_alloc(room,16)>>>0};await begin();
+const again=()=>{size();b.mtg_size(id,w,h,w/390)};
+const arrive=(tag,ok,bytes)=>{const t=give(enc.encode(tag)),d=give(bytes);b.mtg_arrive(id,t[0],t[1],ok,d[0],d[1],px,w*h);t[2]();d[2]();orders()};
+const say=t=>{$('p').textContent=t},clip=t=>{const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove();arrive('copied',true,new Uint8Array)};navigator.clipboard?.writeText(t).then(()=>arrive('copied',true,new Uint8Array),old)??old()};
+/* Pictures are handed over one by one, and never in the middle of a movement. */
+const bag=[];let still_at=0;
+/* What Blood asks for. */
+const does={
+  focus(r){const[mode,...t]=r.split('\n');kb.dataset.multi=mode==='multi'?1:'';kb.inputMode=mode==='multi'?'text':mode;kb.value=t.join('\n');kb.focus();kb.setSelectionRange?.(1e6,1e6);kb.dataset.on=1},blur(){delete kb.dataset.on;kb.blur()},say,buzz:r=>navigator.vibrate?.(+r),copy:clip,save(r){if(r.length<1.5e6)disk.set('trueque4',r);else deep.set('save',r).then(k=>disk.set('trueque4',k?'deep':r))},
+  keep(r){const i=r.indexOf('\n');deep.set(r.slice(0,i),{at:Date.now(),text:r.slice(i+1)})},
+  open:r=>open(r,'_blank','noopener'),forget:r=>disk.set('trueque-pic-'+r,null),
+  async file(r){const i=r.indexOf('\n');if(saver){try{await saver.save({filename:r.slice(0,i),data:r.slice(i+1)})}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.slice(i+1)]));a.download=r.slice(0,i);a.click()},
+  paste(){const no=()=>arrive('list',false,new Uint8Array);navigator.clipboard?.readText?navigator.clipboard.readText().then(t=>arrive('list',true,enc.encode(t)),no):no()},
+  pick(r){const[accept,tag,arg]=r.split('\n'),f=$('#f');f.value='';f.accept=accept;f.onchange=async()=>{if(!f.files[0])return;const u=new Uint8Array(await f.files[0].arrayBuffer());arrive(tag==='pic'?'pic:'+arg:tag,true,u);if(tag==='pic'&&u.length<4e5)disk.set('trueque-pic-'+arg,btoa(u.reduce((s,c)=>s+String.fromCharCode(c),'')))};f.click()},
+  async get(r){const[tag,url,...body]=r.split('\n'),t=body.join('\n');const go=u=>fetch(u,t?{method:'POST',headers:{'Content-Type':'application/json'},body:t}:{});
+    /* If the browser may not read Scryfall directly, the group's own server passes it on. */
+    const near=url.replace('https://cards.scryfall.io/','scryfall/img/').replace('https://api.scryfall.com/','scryfall/api/');
+    const land=/^(art|img|mini):/.test(tag)?(...a)=>bag.push(a):arrive;
+    try{const q=await go(url).catch(e=>{if(DEMO)throw e;return go(near)});land(tag,q.ok,new Uint8Array(await q.arrayBuffer()))}catch{land(tag,false,new Uint8Array)}},
+  async send(r){const[tag,method,url,done,...body]=r.split('\n'),name=tag==='act'?'act:'+done:tag;try{const q=await fetch(url,{method,headers:{'X-Mtgswap':'1',...(tag==='state'?{'X-Cards':done.split('|')[0],'X-Seen':done.split('|')[1]||''}:{})},body:method==='POST'?body.join('\n'):undefined});arrive(name,q.ok,new Uint8Array(await q.arrayBuffer()))}catch{if(name!=='state')arrive(name,false,new Uint8Array)}}
+};
+function orders(){for(let l;l=b.mtg_order(id,buf,room);){if(l>room){b.blood_free(buf,room);room=l+65536;buf=b.blood_alloc(room,16)>>>0;continue}const t=dec.decode(new Uint8Array(mem(),buf,l)),i=t.indexOf('\n');ask(i<0?t:t.slice(0,i),i<0?'':t.slice(i+1))}}
+/* Files, links and the clipboard must wait for the click itself, or the browser refuses them. */
+let saver=null;try{window.claude?.use?.('downloads').then(s=>saver=s)}catch{}
+let late=[];const ask=(v,r)=>{if(/^(pick|open|copy|file|paste)$/.test(v)){late.push([v,r]);setTimeout(settle,400)}else does[v]?.(r)},settle=()=>{for(const[v,r]of late.splice(0))does[v](r)};
+/* What Blood is told. */
+const at=(k,e)=>{if(k!==1||e.buttons)still_at=performance.now();const r=cv.getBoundingClientRect();b.mtg_point(id,k,(e.clientX-r.left)*390/W,(e.clientY-r.top)*390/W,px,w*h);if(k!==1)orders()};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);at(0,e)};cv.onpointermove=e=>at(1,e);cv.onpointerup=e=>at(2,e);cv.onpointercancel=e=>at(3,e);cv.onclick=()=>{settle();if(kb.dataset.on)kb.focus()};
+cv.onwheel=e=>{e.preventDefault();b.mtg_wheel(id,e.deltaY*390/W)};
+kb.oninput=()=>{const t=give(enc.encode(kb.value));b.mtg_typed(id,t[0],t[1]);t[2]();orders()};
+addEventListener('keydown',e=>{const on=document.activeElement===kb,k={Enter:13,Escape:27,ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,1:49,2:50,3:51,4:52}[e.key];if(on&&k===13&&kb.dataset.multi)return;if(k===13&&on)e.preventDefault();if(k&&!e.ctrlKey&&!e.metaKey&&!(on&&k>30)){b.mtg_key(id,k,px,w*h);orders()}});
+let turn;addEventListener('resize',()=>{clearTimeout(turn);turn=setTimeout(()=>{if(document.activeElement!==kb&&(Math.abs(innerHeight-H)>1||innerWidth<=520&&innerWidth!==W))again()},200)});
+try{for(const k of Object.keys(localStorage))if(k.startsWith('trueque-pic-'))arrive('pic:'+k.slice(12),true,un(disk.get(k)))}catch{}
+for(const k of['prefs','facts'])deep.get(k).then(v=>v&&(k==='prefs'||Date.now()-v.at<864e5)&&arrive(k,true,enc.encode(v.text)));
+/* The catalogue of cards: a file beside the page, or inside it when the page travels alone. */
+const tome=async()=>{if(CARDS==='cartas.txt')arrive('blind',true,new Uint8Array);try{let u=CARDS.length>99?un(CARDS):new Uint8Array(await(await fetch(CARDS)).arrayBuffer());if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());arrive('book',u.length>1e5,u)}catch{arrive('book',false,new Uint8Array)}};tome();
+let wait=0,sum=0,seen=0,beat=0,t0=performance.now();
+function show(now){requestAnimationFrame(show);if(document.hidden||dead)return;
+  if(bag.length&&++wait%2===0&&performance.now()-still_at>300)arrive(...bag.shift());
+  if(still&&++beat%3)return;const t=performance.now();
+  if(!b.mtg_frame(id,(now-t0)/1000+1,px,w*h))return;g.putImageData(new ImageData(new Uint8ClampedArray(mem(),px,n),w,h),0,0);orders();
+  /* a slow machine gets fewer pixels */
+  sum+=performance.now()-t;if(++seen===40){window.ms=sum/40;if(window.ms>26&&scale>1){scale=scale>1.5?1.5:1;again()}sum=seen=0}}
+requestAnimationFrame(show);
+})().catch(e=>{document.body.textContent='No se pudo abrir: '+e.message});
+</script></html>
