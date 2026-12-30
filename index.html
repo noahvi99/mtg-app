@@ -55,8 +55,11 @@ addEventListener('keydown',e=>{const on=document.activeElement===kb,k={Enter:13,
 let turn;addEventListener('resize',()=>{clearTimeout(turn);turn=setTimeout(()=>{if(document.activeElement!==kb&&(Math.abs(innerHeight-H)>1||innerWidth<=520&&innerWidth!==W))again()},200)});
 try{for(const k of Object.keys(localStorage))if(k.startsWith('trueque-pic-'))arrive('pic:'+k.slice(12),true,un(disk.get(k)))}catch{}
 for(const k of['prefs','facts'])deep.get(k).then(v=>v&&(k==='prefs'||Date.now()-v.at<864e5)&&arrive(k,true,enc.encode(v.text)));
+/* Where the page is shown inside another that forbids outside pictures, Blood is told, and says so. */
+addEventListener('securitypolicyviolation',e=>{if(!shut&&/scryfall/.test(e.blockedURI)){shut=true;arrive('blind',true,new Uint8Array)}});
 /* The catalogue of cards: a file beside the page, or inside it when the page travels alone. */
-const tome=async()=>{if(CARDS==='cartas.txt')arrive('blind',true,new Uint8Array);try{let u=CARDS.length>99?un(CARDS):new Uint8Array(await(await fetch(CARDS)).arrayBuffer());if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());arrive('book',u.length>1e5,u)}catch{arrive('book',false,new Uint8Array)}};tome();
+let shut=CARDS==='cartas.txt';
+const tome=async()=>{if(shut)arrive('blind',true,new Uint8Array);try{let u=CARDS.length>99?un(CARDS):new Uint8Array(await(await fetch(CARDS)).arrayBuffer());if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());arrive('book',u.length>1e5,u)}catch{arrive('book',false,new Uint8Array)}};tome();
 let wait=0,sum=0,seen=0,beat=0,t0=performance.now();
 function show(now){requestAnimationFrame(show);if(document.hidden||dead)return;
   if(bag.length&&++wait%2===0&&performance.now()-still_at>300)arrive(...bag.shift());
