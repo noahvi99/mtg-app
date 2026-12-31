@@ -31,7 +31,7 @@ const bag=[];let still_at=0;
 const phone=window.Movil;window.atras=()=>{b.mtg_key(id,8,px,w*h);orders()};
 /* What Blood asks for. */
 const does={
-  focus(r){const[mode,...t]=r.split('\n');kb.dataset.multi=mode==='multi'?1:'';kb.inputMode=mode==='multi'?'text':mode;kb.value=t.join('\n');kb.focus();kb.setSelectionRange?.(1e6,1e6);kb.dataset.on=1},blur(){delete kb.dataset.on;kb.blur()},say,buzz:r=>navigator.vibrate?.(+r),copy:r=>phone?(phone.copy(r),arrive('copied',true,new Uint8Array)):clip(r),leave:()=>phone?.leave(),save(r){if(r.length<1.5e6)disk.set('trueque4',r);else deep.set('save',r).then(k=>disk.set('trueque4',k?'deep':r))},
+  focus(r){const[mode,...t]=r.split('\n');kb.dataset.multi=mode==='multi'?1:'';kb.inputMode=mode==='multi'?'text':mode;kb.value=t.join('\n');kb.focus();kb.setSelectionRange?.(1e6,1e6);kb.dataset.on=1},blur(){delete kb.dataset.on;kb.blur()},say,buzz:r=>navigator.vibrate?.(+r),copy:r=>phone?(phone.copy(r),arrive('copied',true,new Uint8Array)):clip(r),leave:()=>phone?.leave(),share:r=>phone?phone.share(r):navigator.share?navigator.share({text:r}).catch(e=>e.name==='AbortError'||clip(r)):clip(r),save(r){if(r.length<1.5e6)disk.set('trueque4',r);else deep.set('save',r).then(k=>disk.set('trueque4',k?'deep':r))},
   keep(r){const i=r.indexOf('\n');deep.set(r.slice(0,i),{at:Date.now(),text:r.slice(i+1)})},
   open:r=>phone?phone.open(r):open(r,'_blank','noopener'),forget:r=>disk.set('trueque-pic-'+r,null),
   async file(r){const i=r.indexOf('\n');if(phone){phone.file(r.slice(0,i),r.slice(i+1));return}if(saver){try{await saver.save({filename:r.slice(0,i),data:r.slice(i+1)})}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.slice(i+1)]));a.download=r.slice(0,i);a.click()},
@@ -47,7 +47,7 @@ const does={
 function orders(){for(let l;l=b.mtg_order(id,buf,room);){if(l>room){b.blood_free(buf,room);room=l+65536;buf=b.blood_alloc(room,16)>>>0;continue}const t=dec.decode(new Uint8Array(mem(),buf,l)),i=t.indexOf('\n');ask(i<0?t:t.slice(0,i),i<0?'':t.slice(i+1))}}
 /* Files, links and the clipboard must wait for the click itself, or the browser refuses them. */
 let saver=null;try{window.claude?.use?.('downloads').then(s=>saver=s)}catch{}
-let late=[];const ask=(v,r)=>{if(/^(pick|open|copy|file|paste)$/.test(v)){late.push([v,r]);setTimeout(settle,400)}else does[v]?.(r)},settle=()=>{for(const[v,r]of late.splice(0))does[v](r)};
+let late=[];const ask=(v,r)=>{if(/^(pick|open|copy|file|paste|share)$/.test(v)){late.push([v,r]);setTimeout(settle,400)}else does[v]?.(r)},settle=()=>{for(const[v,r]of late.splice(0))does[v](r)};
 /* What Blood is told. */
 const at=(k,e)=>{if(k!==1||e.buttons)still_at=performance.now();const r=cv.getBoundingClientRect();b.mtg_point(id,k,(e.clientX-r.left)*390/W,(e.clientY-r.top)*390/W,px,w*h);if(k!==1)orders()};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);at(0,e)};cv.onpointermove=e=>at(1,e);cv.onpointerup=e=>at(2,e);cv.onpointercancel=e=>at(3,e);cv.onclick=()=>{settle();if(kb.dataset.on)kb.focus()};
@@ -62,6 +62,8 @@ addEventListener('securitypolicyviolation',e=>{if(!shut&&/scryfall/.test(e.block
 /* The catalogue of cards: a file beside the page, or inside it when the page travels alone. */
 let shut=CARDS==='cartas.txt';
 const tome=async()=>{if(shut)arrive('blind',true,new Uint8Array);try{let u=CARDS.length>99?un(CARDS):new Uint8Array(await(await fetch(CARDS)).arrayBuffer());if(u[0]===31&&u[1]===139)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());arrive('book',u.length>1e5,u)}catch{arrive('book',false,new Uint8Array)}};tome();
+/* What another app has sent to this one. */
+window.llega=()=>{const t=phone?.inbox?.();if(t)arrive('inbox',true,enc.encode(t))};llega();
 let wait=0,sum=0,seen=0,beat=0,t0=performance.now();
 function show(now){requestAnimationFrame(show);if(document.hidden||dead)return;
   if(bag.length&&++wait%2===0&&performance.now()-still_at>300)arrive(...bag.shift());
