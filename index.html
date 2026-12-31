@@ -27,13 +27,15 @@ const arrive=(tag,ok,bytes)=>{const t=give(enc.encode(tag)),d=give(bytes);b.mtg_
 const say=t=>{$('p').textContent=t},clip=t=>{const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove();arrive('copied',true,new Uint8Array)};navigator.clipboard?.writeText(t).then(()=>arrive('copied',true,new Uint8Array),old)??old()};
 /* Pictures are handed over one by one, and never in the middle of a movement. */
 const bag=[];let still_at=0;
+/* The app for Android lends what a browser view refuses there: files, clipboard, links and the back button. */
+const phone=window.Movil;window.atras=()=>{b.mtg_key(id,8,px,w*h);orders()};
 /* What Blood asks for. */
 const does={
-  focus(r){const[mode,...t]=r.split('\n');kb.dataset.multi=mode==='multi'?1:'';kb.inputMode=mode==='multi'?'text':mode;kb.value=t.join('\n');kb.focus();kb.setSelectionRange?.(1e6,1e6);kb.dataset.on=1},blur(){delete kb.dataset.on;kb.blur()},say,buzz:r=>navigator.vibrate?.(+r),copy:clip,save(r){if(r.length<1.5e6)disk.set('trueque4',r);else deep.set('save',r).then(k=>disk.set('trueque4',k?'deep':r))},
+  focus(r){const[mode,...t]=r.split('\n');kb.dataset.multi=mode==='multi'?1:'';kb.inputMode=mode==='multi'?'text':mode;kb.value=t.join('\n');kb.focus();kb.setSelectionRange?.(1e6,1e6);kb.dataset.on=1},blur(){delete kb.dataset.on;kb.blur()},say,buzz:r=>navigator.vibrate?.(+r),copy:r=>phone?(phone.copy(r),arrive('copied',true,new Uint8Array)):clip(r),leave:()=>phone?.leave(),save(r){if(r.length<1.5e6)disk.set('trueque4',r);else deep.set('save',r).then(k=>disk.set('trueque4',k?'deep':r))},
   keep(r){const i=r.indexOf('\n');deep.set(r.slice(0,i),{at:Date.now(),text:r.slice(i+1)})},
-  open:r=>open(r,'_blank','noopener'),forget:r=>disk.set('trueque-pic-'+r,null),
-  async file(r){const i=r.indexOf('\n');if(saver){try{await saver.save({filename:r.slice(0,i),data:r.slice(i+1)})}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.slice(i+1)]));a.download=r.slice(0,i);a.click()},
-  paste(){const no=()=>arrive('list',false,new Uint8Array);navigator.clipboard?.readText?navigator.clipboard.readText().then(t=>arrive('list',true,enc.encode(t)),no):no()},
+  open:r=>phone?phone.open(r):open(r,'_blank','noopener'),forget:r=>disk.set('trueque-pic-'+r,null),
+  async file(r){const i=r.indexOf('\n');if(phone){phone.file(r.slice(0,i),r.slice(i+1));return}if(saver){try{await saver.save({filename:r.slice(0,i),data:r.slice(i+1)})}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.slice(i+1)]));a.download=r.slice(0,i);a.click()},
+  paste(){if(phone){const t=phone.paste();return arrive('list',!!t,enc.encode(t))}const no=()=>arrive('list',false,new Uint8Array);navigator.clipboard?.readText?navigator.clipboard.readText().then(t=>arrive('list',true,enc.encode(t)),no):no()},
   pick(r){const[accept,tag,arg]=r.split('\n'),f=$('#f');f.value='';f.accept=accept;f.onchange=async()=>{if(!f.files[0])return;const u=new Uint8Array(await f.files[0].arrayBuffer());arrive(tag==='pic'?'pic:'+arg:tag,true,u);if(tag==='pic'&&u.length<4e5)disk.set('trueque-pic-'+arg,btoa(u.reduce((s,c)=>s+String.fromCharCode(c),'')))};f.click()},
   async get(r){const[tag,url,...body]=r.split('\n'),t=body.join('\n');const go=u=>fetch(u,t?{method:'POST',headers:{'Content-Type':'application/json'},body:t}:{});
     /* If the browser may not read Scryfall directly, the group's own server passes it on. */
